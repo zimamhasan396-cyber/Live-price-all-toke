@@ -18,7 +18,7 @@ USERS_DB = {}
 
 COIN_MAP = {
     "btc": "bitcoin", "bitcoin": "bitcoin", "eth": "ethereum", "ethereum": "ethereum",
-    "ton": "the-open-network", "gram": "gram-2", "sol": "solana", "solana": "solana",
+    "Gram": "the-open-network", "gram": "gram-2", "sol": "solana", "solana": "solana",
     "bnb": "binancecoin", "xrp": "ripple", "doge": "dogecoin", "not": "notcoin",
     "dogs": "dogs-2", "trx": "tron", "usdt": "tether"
 }
