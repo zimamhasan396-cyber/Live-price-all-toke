@@ -12,7 +12,8 @@ REF_MIN_SEARCHES = 500
 REF_BONUS_REWARD = 0.01
 MIN_WITHDRAW = 0.1
 COOLDOWN_SEC = 86400
-
+SETTINGS = {"earn_on": True, "wd_on": True}
+BANNED_USERS = set()
 bot = telebot.TeleBot(BOT_TOKEN)
 USERS_DB = {}
 
@@ -262,5 +263,60 @@ def handle_queries(m):
                 except Exception:
                     pass
 
+@bot.message_handler(commands=['admin'], chat_types=['private'])
+def admin_panel(m):
+    if m.from_user.id != ADMIN_ID:
+        return
+    e_txt = "🟢 Earning: ON" if SETTINGS["earn_on"] else "🔴 Earning: OFF"
+    w_txt = "🟢 Withdraw: ON" if SETTINGS["wd_on"] else "🔴 Withdraw: OFF"
+    kb = InlineKeyboardMarkup(row_width=2)
+    kb.add(
+        InlineKeyboardButton("📊 Live Stats", callback_data="adm_stats"),
+        InlineKeyboardButton("🛠 Commands", callback_data="adm_cmds"),
+        InlineKeyboardButton(e_txt, callback_data="adm_toggle_earn"),
+        InlineKeyboardButton(w_txt, callback_data="adm_toggle_wd")
+    )
+    bot.send_message(m.chat.id, "👑 **Indra Live — Master Admin Control**", reply_markup=kb, parse_mode="Markdown")
+
+@bot.callback_query_handler(func=lambda c: c.data.startswith("adm_"))
+def handle_admin_cb(c):
+    if c.from_user.id != ADMIN_ID:
+        return
+    if c.data == "adm_toggle_earn":
+        SETTINGS["earn_on"] = not SETTINGS["earn_on"]
+        bot.answer_callback_query(c.id, f"Earning: {'ON' if SETTINGS['earn_on'] else 'OFF'}")
+    elif c.data == "adm_toggle_wd":
+        SETTINGS["wd_on"] = not SETTINGS["wd_on"]
+        bot.answer_callback_query(c.id, f"Withdraw: {'ON' if SETTINGS['wd_on'] else 'OFF'}")
+    elif c.data == "adm_stats":
+        tu, ts = len(USERS_DB), sum(u["searches"] for u in USERS_DB.values())
+        tb = sum(u["bal"] for u in USERS_DB.values())
+        bot.send_message(c.message.chat.id, f"📊 **Stats**\n👥 Users: `{tu}`\n🔍 Searches: `{ts}`\n💰 Total Bal: `${tb:.4f}`", parse_mode="Markdown")
+    elif c.data == "adm_cmds":
+        bot.send_message(c.message.chat.id, "🛠 `/broadcast msg`\n➕ `/addbal ID 0.05`\n➖ `/cutbal ID 0.05`\n🚫 `/ban ID` | ✅ `/unban ID`", parse_mode="Markdown")
+
+@bot.message_handler(commands=['broadcast', 'addbal', 'cutbal', 'ban', 'unban'], chat_types=['private'])
+def handle_admin_cmds(m):
+    if m.from_user.id != ADMIN_ID:
+        return
+    parts = m.text.split()
+    cmd = parts[0].lower()
+    if cmd == "/broadcast" and len(parts) >= 2:
+        msg = m.text.split(maxsplit=1)[1]
+        for uid in list(USERS_DB.keys()):
+            try:
+                bot.send_message(uid, f"📢 **Announcement:**\n{msg}", parse_mode="Markdown")
+            except Exception:
+                pass
+        bot.reply_to(m, "✅ Broadcast Sent!")
+    elif cmd in ["/addbal", "/cutbal"] and len(parts) == 3 and parts[1].isdigit():
+        uid, amt = int(parts[1]), float(parts[2])
+        u = get_user(uid)
+        u["bal"] = round(u["bal"] + amt, 6) if cmd == "/addbal" else max(0.0, round(u["bal"] - amt, 6))
+        bot.reply_to(m, f"✅ New Bal: `${u['bal']:.4f}`", parse_mode="Markdown")
+    elif cmd in ["/ban", "/unban"] and len(parts) == 2 and parts[1].isdigit():
+        uid = int(parts[1])
+        BANNED_USERS.add(uid) if cmd == "/ban" else BANNED_USERS.discard(uid)
+        bot.reply_to(m, f"✅ Updated ban status for `{uid}`", parse_mode="Markdown")
 print("Indra Live Bot Running...")
 bot.infinity_polling()
