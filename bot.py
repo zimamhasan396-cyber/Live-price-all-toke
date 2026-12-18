@@ -226,7 +226,7 @@ def handle_withdraw(m):
     except Exception:
         pass
 
-@bot.message_handler(func=lambda m: True)
+@bot.message_handler(func=lambda m: m.text and not m.text.startswith('/'))
 def handle_queries(m):
     if not m.text or m.text.startswith("/"):
         return
