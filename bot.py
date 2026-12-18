@@ -1,4 +1,6 @@
 import re
+import ast
+import operator
 import time
 import requests
 import telebot
@@ -225,7 +227,25 @@ def handle_withdraw(m):
         bot.send_message(ADMIN_ID, f"🔔 **New GRAM Withdraw (Indra Live)**\n👤 User: `{uid}`\n💵 Amount: `${amt:.4f}`\n👛 Wallet: `{wallet}`", parse_mode="Markdown")
     except Exception:
         pass
+OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 
+def safe_calc(expr):
+    def _eval(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return node.value
+        elif isinstance(node, ast.BinOp) and type(node.op) in OPS:
+            return OPS[type(node.op)](_eval(node.left), _eval(node.right))
+        raise ValueError
+    return _eval(ast.parse(expr, mode='eval').body)
+
+@bot.message_handler(func=lambda m: m.text and re.match(r"^[\d\s\+\-\*\/\.\(\)]+$", m.text.strip()) and any(op in m.text for op in "+-*/"))
+def handle_calculator(m):
+    try:
+        ans = safe_calc(m.text.strip())
+        res = f"{ans:g}" if isinstance(ans, int) or ans.is_integer() else f"{ans:,.4f}"
+        bot.reply_to(m, f"🧮 **Result:** `{res}`", parse_mode="Markdown")
+    except Exception:
+        pass
 @bot.message_handler(func=lambda m: m.text and not m.text.startswith('/'))
 def handle_queries(m):
     if not m.text or m.text.startswith("/"):
