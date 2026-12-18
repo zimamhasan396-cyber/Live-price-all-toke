@@ -31,7 +31,7 @@ FIAT_SYMBOLS = {
 
 INBOX_BUTTONS = {
     "₿ Bitcoin (BTC)": "bitcoin", "Ξ Ethereum (ETH)": "ethereum",
-    "💎 Toncoin (TON)": "the-open-network", "🪙 Gram (GRAM)": "gram-2",
+    "💎 Gram (TON)": "the-open-network", "🪙 Grm (GRM)": "gram-2",
     "◎ Solana (SOL)": "solana", "🔶 BNB (BNB)": "binancecoin",
     "✕ XRP (XRP)": "ripple", " Dogecoin (DOGE)": "dogecoin",
     "Notcoin (NOT)": "notcoin", "🐶 DOGS (DOGS)": "dogs-2",
