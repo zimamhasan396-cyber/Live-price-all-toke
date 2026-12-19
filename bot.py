@@ -5,7 +5,8 @@ import time
 import requests
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
-
+import json
+import os
 BOT_TOKEN = "9210824415:AAEo7fTjKIDDcSmm8RmaamXm74Cib6l2qYw"
 ADMIN_ID = 7963916064
 
@@ -18,7 +19,27 @@ SETTINGS = {"earn_on": True, "wd_on": True}
 BANNED_USERS = set()
 bot = telebot.TeleBot(BOT_TOKEN)
 USERS_DB = {}
+DATA_FILE = "/data/bot_data.json"
 
+def load_data():
+    global USERS_DB, SETTINGS, BANNED_USERS
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE, "r") as f:
+            data = json.load(f)
+            USERS_DB = {int(k): v for k, v in data.get("users", {}).items()}
+            SETTINGS.update(data.get("settings", {}))
+            BANNED_USERS = set(data.get("banned", []))
+
+def save_data():
+    os.makedirs("/data", exist_ok=True)
+    with open(DATA_FILE, "w") as f:
+        json.dump({
+            "users": USERS_DB,
+            "settings": SETTINGS,
+            "banned": list(BANNED_USERS)
+        }, f)
+
+load_data()
 COIN_MAP = {
     "btc": "bitcoin", "bitcoin": "bitcoin", "eth": "ethereum", "ethereum": "ethereum",
     "Gram": "the-open-network", "grm": "gram-2", "sol": "solana", "solana": "solana",
@@ -52,6 +73,7 @@ def get_user(uid, ref_id=None):
 def reward_inbox_search(uid):
     u = get_user(uid)
     u["bal"] = round(u["bal"] + PER_SEARCH_REWARD, 6)
+    save_data()
     u["searches"] += 1
     if u["ref_by"] and not u["ref_paid"] and u["searches"] >= REF_MIN_SEARCHES:
         u["ref_paid"] = True
@@ -210,6 +232,7 @@ def handle_withdraw(m):
 
     now = time.time()
     if now - u["last_wd"] < COOLDOWN_SEC:
+        save_data()
         rem = int(COOLDOWN_SEC - (now - u["last_wd"]))
         bot.reply_to(m, f"⏳ **24h Limit Active!** Try again in `{rem//3600}h {(rem%3600)//60}m`.", parse_mode="Markdown")
         return
@@ -288,7 +311,9 @@ def admin_panel(m):
     if m.from_user.id != ADMIN_ID:
         return
     e_txt = "🟢 Earning: ON" if SETTINGS["earn_on"] else "🔴 Earning: OFF"
+    save_data()
     w_txt = "🟢 Withdraw: ON" if SETTINGS["wd_on"] else "🔴 Withdraw: OFF"
+    save_data()
     kb = InlineKeyboardMarkup(row_width=2)
     kb.add(
         InlineKeyboardButton("📊 Live Stats", callback_data="adm_stats"),
@@ -333,10 +358,12 @@ def handle_admin_cmds(m):
         uid, amt = int(parts[1]), float(parts[2])
         u = get_user(uid)
         u["bal"] = round(u["bal"] + amt, 6) if cmd == "/addbal" else max(0.0, round(u["bal"] - amt, 6))
+        save_data()
         bot.reply_to(m, f"✅ New Bal: `${u['bal']:.4f}`", parse_mode="Markdown")
     elif cmd in ["/ban", "/unban"] and len(parts) == 2 and parts[1].isdigit():
         uid = int(parts[1])
         BANNED_USERS.add(uid) if cmd == "/ban" else BANNED_USERS.discard(uid)
+        save_data()
         bot.reply_to(m, f"✅ Updated ban status for `{uid}`", parse_mode="Markdown")
 print("Indra Live Bot Running...")
 bot.infinity_polling()
