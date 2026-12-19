@@ -75,12 +75,12 @@ def get_user(uid, ref_id=None):
     return USERS_DB[uid]
 
 def reward_inbox_search(uid):
-    def is_user_admin(chat_id, user_id):
-  try:
-    member = bot.get_chat_member(chat_id, user_id)
-    return member.status in ("administrator", "creator")
-  except Exception:
-    return False
+  if not SETTINGS.get("earn_on", True):
+    return
+  u = get_user(uid)
+  u["bal"] = round(u["bal"] + PER_SEARCH_REWARD, 6)
+  u["searches"] += 1
+  save_data() 
 
 
 def is_bot_admin(chat_id):
