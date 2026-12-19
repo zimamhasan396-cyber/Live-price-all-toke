@@ -16,6 +16,10 @@ REF_BONUS_REWARD = 0.01
 MIN_WITHDRAW = 0.1
 COOLDOWN_SEC = 86400
 SETTINGS = {"earn_on": True, "wd_on": True}
+from telebot.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+GROUP_SEARCH_REWARD = 0.00015
+EARNING_GROUPS = set()
 BANNED_USERS = set()
 bot = telebot.TeleBot(BOT_TOKEN)
 USERS_DB = {}
@@ -71,7 +75,101 @@ def get_user(uid, ref_id=None):
     return USERS_DB[uid]
 
 def reward_inbox_search(uid):
+    def is_user_admin(chat_id, user_id):
+  try:
+    member = bot.get_chat_member(chat_id, user_id)
+    return member.status in ("administrator", "creator")
+  except Exception:
+    return False
+
+
+def is_bot_admin(chat_id):
+  try:
+    me = bot.get_me().id
+    member = bot.get_chat_member(chat_id, me)
+    return member.status == "administrator"
+  except Exception:
+    return False
+
+
+def get_group_earn_markup(chat_id):
+  markup = InlineKeyboardMarkup()
+  bot_admin = is_bot_admin(chat_id)
+  earn_on = chat_id in EARNING_GROUPS
+
+  if not bot_admin:
+    btn = InlineKeyboardButton(
+        "Promote Bot to Admin (OFF)", callback_data=f"gearn_toggle:{chat_id}"
+    )
+  elif earn_on:
+    btn = InlineKeyboardButton(
+        "Group Earning: ON ($0.00015)", callback_data=f"gearn_toggle:{chat_id}"
+    )
+  else:
+    btn = InlineKeyboardButton(
+        "Group Earning: OFF (Tap to ON)", callback_data=f"gearn_toggle:{chat_id}"
+    )
+
+  markup.add(btn)
+  return markup
+
+
+@bot.message_handler(commands=["groupearn"])
+def cmd_group_earn(m):
+  if m.chat.type not in ("group", "supergroup"):
+    return
+  if not is_user_admin(m.chat.id, m.from_user.id):
+    bot.reply_to(m, "Admin or owner only.")
+    return
+
+  bot.send_message(
+      m.chat.id,
+      "Group Search Earning: $0.00015 per search.",
+      reply_markup=get_group_earn_markup(m.chat.id),
+  )
+
+
+@bot.callback_query_handler(func=lambda c: c.data.startswith("gearn_toggle:"))
+def handle_group_earn_toggle(c):
+  chat_id = int(c.data.split(":")[1])
+
+  if not is_user_admin(chat_id, c.from_user.id):
+    bot.answer_callback_query(c.id, "Admin or owner only.", show_alert=True)
+    return
+
+  if not is_bot_admin(chat_id):
+    EARNING_GROUPS.discard(chat_id)
+    bot.answer_callback_query(
+        c.id, "Promote the bot to admin first.", show_alert=True
+    )
+    try:
+      bot.edit_message_reply_markup(
+          chat_id,
+          c.message.message_id,
+          reply_markup=get_group_earn_markup(chat_id),
+      )
+    except Exception:
+      pass
+    return
+
+  if chat_id in EARNING_GROUPS:
+    EARNING_GROUPS.remove(chat_id)
+    bot.answer_callback_query(c.id, "Group earning OFF.")
+  else:
+    EARNING_GROUPS.add(chat_id)
+    bot.answer_callback_query(c.id, "Group earning ON.")
+
+  try:
+    bot.edit_message_reply_markup(
+        chat_id,
+        c.message.message_id,
+        reply_markup=get_group_earn_markup(chat_id),
+    )
+  except Exception:
+    pass
     u = get_user(uid)
+    if not SETTINGS.get("earn_on", True):
+  return
     u["bal"] = round(u["bal"] + PER_SEARCH_REWARD, 6)
     save_data()
     u["searches"] += 1
@@ -282,9 +380,17 @@ def handle_queries(m):
         if cid:
             rep = get_crypto_data(cid, float(cm.group(1)), True, cm.group(3))
             if rep:
-                if is_pm:
-                    reward_inbox_search(m.from_user.id)
-                    rep += f"\n🎁 *+${PER_SEARCH_REWARD} | Bal: ${get_user(m.from_user.id)['bal']:.4f}*"
+if SETTINGS.get("earn_on", True):
+                      if is_pm:
+                        reward_inbox_search(m.from_user.id)
+                        rep += f"\n+${PER_SEARCH_REWARD} | Bal: ${get_user(m.from_user.id)['bal']:.4f}"
+                      elif m.chat.id in EARNING_GROUPS and is_bot_admin(
+                          m.chat.id
+                      ):
+                        u = get_user(m.from_user.id)
+                        u["bal"] = round(u["bal"] + GROUP_SEARCH_REWARD, 6)
+                        u["searches"] += 1
+                        save_data()                
                 try:
                     bot.reply_to(m, rep, parse_mode="Markdown")
                 except Exception:
@@ -298,9 +404,17 @@ def handle_queries(m):
         if cid:
             rep = get_crypto_data(cid, amt, True, "usd")
             if rep:
-                if is_pm:
-                    reward_inbox_search(m.from_user.id)
-                    rep += f"\n🎁 *+${PER_SEARCH_REWARD} | Bal: ${get_user(m.from_user.id)['bal']:.4f}*"
+if SETTINGS.get("earn_on", True):
+                      if is_pm:
+                        reward_inbox_search(m.from_user.id)
+                        rep += f"\n+${PER_SEARCH_REWARD} | Bal: ${get_user(m.from_user.id)['bal']:.4f}"
+                      elif m.chat.id in EARNING_GROUPS and is_bot_admin(
+                          m.chat.id
+                      ):
+                        u = get_user(m.from_user.id)
+                        u["bal"] = round(u["bal"] + GROUP_SEARCH_REWARD, 6)
+                        u["searches"] += 1
+                        save_data()
                 try:
                     bot.reply_to(m, rep, parse_mode="Markdown")
                 except Exception:
