@@ -7,7 +7,7 @@ import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import json
 import os
-BOT_TOKEN = "9210824415:AAEo7fTjKIDDcSmm8RmaamXm74Cib6l2qYw"
+BOT_TOKEN = "9210824415:AAHJJmaEt2baBdF1quwp8bzgOEqSS3yM5OM"
 ADMIN_ID = 7963916064
 
 PER_SEARCH_REWARD = 0.0001
@@ -167,22 +167,7 @@ def handle_group_earn_toggle(c):
     )
   except Exception:
     pass
-    u = get_user(uid)
-    if not SETTINGS.get("earn_on", True):
-  return
-    u["bal"] = round(u["bal"] + PER_SEARCH_REWARD, 6)
-    save_data()
-    u["searches"] += 1
-    if u["ref_by"] and not u["ref_paid"] and u["searches"] >= REF_MIN_SEARCHES:
-        u["ref_paid"] = True
-        inviter = u["ref_by"]
-        if inviter in USERS_DB:
-            USERS_DB[inviter]["bal"] = round(USERS_DB[inviter]["bal"] + REF_BONUS_REWARD, 6)
-            try:
-                bot.send_message(inviter, f"🎉 **Referral Milestone Unlocked!**\nYour invited user completed {REF_MIN_SEARCHES} searches. You earned `+{REF_BONUS_REWARD}$`!", parse_mode="Markdown")
-            except Exception:
-                pass
-
+    
 def get_inbox_keyboard():
     m = InlineKeyboardMarkup(row_width=2)
     m.add(*[InlineKeyboardButton(n, callback_data=f"coin_{c}") for n, c in INBOX_BUTTONS.items()])
