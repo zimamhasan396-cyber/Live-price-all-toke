@@ -364,22 +364,20 @@ def handle_queries(m):
         cid = find_coin_id(cm.group(2))
         if cid:
             rep = get_crypto_data(cid, float(cm.group(1)), True, cm.group(3))
-            if rep:
-if SETTINGS.get("earn_on", True):
-                      if is_pm:
-                        reward_inbox_search(m.from_user.id)
-                        rep += f"\n+${PER_SEARCH_REWARD} | Bal: ${get_user(m.from_user.id)['bal']:.4f}"
-                      elif m.chat.id in EARNING_GROUPS and is_bot_admin(
-                          m.chat.id
-                      ):
-                        u = get_user(m.from_user.id)
-                        u["bal"] = round(u["bal"] + GROUP_SEARCH_REWARD, 6)
-                        u["searches"] += 1
-                        save_data()                
-                try:
-                    bot.reply_to(m, rep, parse_mode="Markdown")
-                except Exception:
-                    pass
+if rep:
+  if SETTINGS.get("earn_on", True):
+      if is_pm:
+         reward_inbox_search(m.from_user.id)
+         rep += f"\n+${PER_SEARCH_REWARD} | Bal: ${get_user(m.from_user.id)['bal']:.4f}"
+    elif m.chat.id in EARNING_GROUPS and is_bot_admin( m.chat.id):
+        u = get_user(m.from_user.id)
+        u["bal"] = round(u["bal"] + GROUP_SEARCH_REWARD, 6)
+         u["searches"] += 1
+         save_data()                
+  try:
+  bot.reply_to(m, rep, parse_mode="Markdown")
+  except Exception:
+  pass
         return
 
     pm = re.match(r"^\s*(?:(\d+(?:\.\d+)?)\s+)?([a-zA-Z0-9-]+)\s*$", txt)
@@ -393,18 +391,16 @@ if SETTINGS.get("earn_on", True):
                       if is_pm:
                         reward_inbox_search(m.from_user.id)
                         rep += f"\n+${PER_SEARCH_REWARD} | Bal: ${get_user(m.from_user.id)['bal']:.4f}"
-                      elif m.chat.id in EARNING_GROUPS and is_bot_admin(
-                          m.chat.id
-                      ):
+                      elif m.chat.id in EARNING_GROUPS and is_bot_admin( m.chat.id):
                         u = get_user(m.from_user.id)
                         u["bal"] = round(u["bal"] + GROUP_SEARCH_REWARD, 6)
                         u["searches"] += 1
                         save_data()
-                try:
-                    bot.reply_to(m, rep, parse_mode="Markdown")
-                except Exception:
-                    pass
-
+try:
+bot.reply_to(m, rep, parse_mode="Markdown")
+except Exception:
+    pass
+return 
 @bot.message_handler(commands=['admin'], chat_types=['private'])
 def admin_panel(m):
     if m.from_user.id != ADMIN_ID:
